@@ -33,6 +33,23 @@ config.example.json -> config.json
 
 Edit config.json and set the variables.
 
+#### Ignoring files for "last change"
+
+The email shows the most recently changed file in each source folder. Files that change all the
+time (a checklist, Obsidian's own settings) can hide the changes you care about. List them under
+`lastChangeIgnore`, either at the top level (applies to every backup) or on a single backup (adds
+to the top-level list):
+
+```json
+"lastChangeIgnore": ["*.obsidian/*", "*checklist*.md"]
+```
+
+- Patterns are matched against the path relative to the source folder, e.g. `Sport/checklist.md`.
+- `*` matches anything (including `/`), `?` one character, `[abc]` one of a set. Case is ignored.
+- Use `/` or `\\` as separator.
+- Ignored files are still backed up and counted; they are only skipped for the "last change".
+- Without a top-level `lastChangeIgnore`, `*.obsidian/*` is ignored by default.
+
 ### 3. Run backup manually
 ```powershell
 powershell.exe `
