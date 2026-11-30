@@ -29,17 +29,39 @@ function Get-ZipFileCount($zipPath) {
     }
 }
 
-function Get-BackupStats($sourceFolder, $zipPath) {
+# Used when the config has no global lastChangeIgnore: Obsidian rewrites its workspace files
+# whenever the app is open, so they would always show up as the last change.
+$DefaultLastChangeIgnore = @('*.obsidian/*')
+
+function Get-LastChangeIgnore($config, $backup) {
+    $shared = if ($null -ne $config.lastChangeIgnore) { @($config.lastChangeIgnore) } else { $DefaultLastChangeIgnore }
+    $perJob = if ($null -ne $backup.lastChangeIgnore) { @($backup.lastChangeIgnore) } else { @() }
+    # Accept / in the config so patterns need no escaping in JSON.
+    return @($shared + $perJob | ForEach-Object { $_.Replace('/', '\') })
+}
+
+function Get-RelativePath($sourceFolder, $fullName) {
+    return $fullName.Substring($sourceFolder.TrimEnd('\').Length + 1)
+}
+
+function Test-MatchesAnyPattern($path, $patterns) {
+    foreach ($pattern in $patterns) {
+        if ($path -like $pattern) { return $true }
+    }
+    return $false
+}
+
+function Get-BackupStats($sourceFolder, $zipPath, $ignorePatterns) {
     # Timestamps stored in the zip are not reliable, so take the newest file from the source folder.
-    # Skip .obsidian: Obsidian rewrites its workspace files whenever the app is open.
+    # Ignored files are still backed up; they only don't count as the "last change".
     $newest = Get-ChildItem -Path $sourceFolder -File -Recurse |
-        Where-Object { $_.FullName -notmatch '[\\/]\.obsidian[\\/]' } |
+        Where-Object { -not (Test-MatchesAnyPattern (Get-RelativePath $sourceFolder $_.FullName) $ignorePatterns) } |
         Sort-Object LastWriteTime -Descending |
         Select-Object -First 1
 
     return [PSCustomObject]@{
         FileCount      = Get-ZipFileCount $zipPath
-        NewestFile     = if ($newest) { $newest.FullName.Substring($sourceFolder.TrimEnd('\').Length + 1) } else { $null }
+        NewestFile     = if ($newest) { Get-RelativePath $sourceFolder $newest.FullName } else { $null }
         NewestModified = if ($newest) { $newest.LastWriteTime } else { $null }
     }
 }
@@ -273,7 +295,7 @@ foreach ($backup in $config.backups) {
         $zipInfo = Get-Item $zipPath
         $sizeMB  = [Math]::Round($zipInfo.Length / 1MB, 2)
 
-        $stats = Get-BackupStats $sourceFolder $zipPath
+        $stats = Get-BackupStats $sourceFolder $zipPath (Get-LastChangeIgnore $config $backup)
 
         Write-Log $logFile "Backup OK. Zip size: ${sizeMB} MB, files: $($stats.FileCount), newest: $($stats.NewestFile) ($($stats.NewestModified))"
 

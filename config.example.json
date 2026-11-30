@@ -1,6 +1,10 @@
 {
     "logFolderName": "_logs",
 
+    "lastChangeIgnore": [
+      "*.obsidian/*"
+    ],
+
     "email": {
       "from": "you@example.com",
       "to": "you@example.com",
@@ -14,7 +18,11 @@
       {
         "name": "Notes 1",
         "sourceFolder": "C:\\Path\\To\\Notes1",
-        "backupFolder": "C:\\Users\\YourName\\Dropbox\\Backups"
+        "backupFolder": "C:\\Users\\YourName\\Dropbox\\Backups",
+        "lastChangeIgnore": [
+          "Sport/checklist for sporting.md",
+          "Daily/*"
+        ]
       },
       {
         "name": "Notes 2",
